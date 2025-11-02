@@ -3,12 +3,12 @@ import { initializeApp } from "firebase/app";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBY5O1xB45ucajpHS-nW1P35F95kYnvuP0",
-  authDomain: "firestoreelection.firebaseapp.com",
-  projectId: "firestoreelection",
-  storageBucket: "firestoreelection.firebasestorage.app",
-  messagingSenderId: "911675409780",
-  appId: "1:911675409780:web:876e453f92f40fe188d821"
+  apiKey: "AIzaSyDZWd-2zpb4QQrOtqOcBCAhq1G1XSIWKm0",
+  authDomain: "fastelectionapp-7e0d7.firebaseapp.com",
+  projectId: "fastelectionapp-7e0d7",
+  storageBucket: "fastelectionapp-7e0d7.firebasestorage.app",
+  messagingSenderId: "116878848951",
+  appId: "1:116878848951:web:b257560b12c1924f3dae32"
 };
 
 // Initialize Firebase App

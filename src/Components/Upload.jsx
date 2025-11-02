@@ -1,3 +1,4 @@
+// src/pages/Upload.jsx
 import React, { useState, useRef } from "react";
 import { parseExcelFile } from "../utils/excelParser";
 import { db } from "../Firebase/config";
@@ -5,6 +6,7 @@ import { collection, writeBatch, doc } from "firebase/firestore";
 import { UploadIcon } from "lucide-react";
 import TranslatedText from "./TranslatedText";
 import useAutoTranslate from "../hooks/useAutoTranslate.jsx";
+import { dbLocal, localBulkPut } from "../libs/localdb.js"; // ✅ new local db helper
 
 const Upload = ({ onUploadComplete = () => {} }) => {
   const [uploading, setUploading] = useState(false);
@@ -16,7 +18,6 @@ const Upload = ({ onUploadComplete = () => {} }) => {
 
   const handleFileUpload = async (file) => {
     if (!file) return;
-
     setFileName(file.name);
     setUploading(true);
     setProgress(0);
@@ -24,39 +25,56 @@ const Upload = ({ onUploadComplete = () => {} }) => {
     try {
       const voterData = await parseExcelFile(file);
       const totalVoters = voterData.length;
-      const batchSize = 1000; // optimize batch for Firestore
+      const batchSize = 1000;
       let processed = 0;
 
       const votersCollection = collection(db, "voters");
 
+      // ✅ 1. Upload to Firestore in chunks
       for (let i = 0; i < totalVoters; i += batchSize) {
         const batch = writeBatch(db);
         const slice = voterData.slice(i, i + batchSize);
 
         slice.forEach((voter) => {
-          const newDocRef = doc(votersCollection);
-          batch.set(newDocRef, voter);
+          const id =
+            voter.voterId?.toString().trim() ||
+            `${voter.serialNumber || i}_${Date.now()}`;
+          const ref = doc(votersCollection, id);
+          const payload = {
+            ...voter,
+            id,
+            lastUpdated: Date.now(),
+          };
+          batch.set(ref, payload);
         });
 
         await batch.commit();
         processed += slice.length;
-
         setProgress(Math.min((processed / totalVoters) * 100, 100));
 
-        // prevent blocking UI
+        // yield to browser to prevent blocking
         await new Promise((r) => setTimeout(r, 50));
       }
 
+      // ✅ 2. Save all voter data locally for instant access
+      await localBulkPut(
+        voterData.map((v) => ({
+          id: v.voterId?.toString().trim() || `${v.serialNumber}_${Date.now()}`,
+          ...v,
+          lastUpdated: Date.now(),
+        }))
+      );
+
       onUploadComplete(totalVoters);
+      alert(`✅ Successfully uploaded ${totalVoters} voters!`);
+    } catch (error) {
+      console.error("Upload error:", error);
+      alert("❌ Error uploading file. Please check your Excel format.");
+    } finally {
       setUploading(false);
       setProgress(0);
       setFileName("");
       if (fileInputRef.current) fileInputRef.current.value = "";
-
-    } catch (error) {
-      console.error("Upload error:", error);
-      alert("Error uploading file. Please check your Excel format.");
-      setUploading(false);
     }
   };
 
@@ -94,7 +112,9 @@ const Upload = ({ onUploadComplete = () => {} }) => {
               <TranslatedText>Upload Voter Data</TranslatedText>
             </h1>
             <p className="text-gray-600 text-sm sm:text-base">
-              <TranslatedText>Upload Excel files with voter information</TranslatedText>
+              <TranslatedText>
+                Upload Excel files with voter information
+              </TranslatedText>
             </p>
           </div>
 
@@ -121,19 +141,30 @@ const Upload = ({ onUploadComplete = () => {} }) => {
               className="hidden"
             />
             <div className="space-y-4">
-              <div className={`w-12 h-12 mx-auto transition-colors ${
-                uploading ? "text-gray-400" : "text-orange-500"
-              }`}>
+              <div
+                className={`w-12 h-12 mx-auto transition-colors ${
+                  uploading ? "text-gray-400" : "text-orange-500"
+                }`}
+              >
                 {uploading ? (
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
                 ) : (
                   <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={1.5}
+                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                    />
                   </svg>
                 )}
               </div>
               <div className="space-y-2">
-                <p className={`font-medium ${uploading ? "text-gray-600" : "text-gray-800"}`}>
+                <p
+                  className={`font-medium ${
+                    uploading ? "text-gray-600" : "text-gray-800"
+                  }`}
+                >
                   {uploading ? (
                     <TranslatedText>Uploading your file...</TranslatedText>
                   ) : (
@@ -146,7 +177,9 @@ const Upload = ({ onUploadComplete = () => {} }) => {
                   )}
                 </p>
                 <p className="text-xs sm:text-sm text-gray-500">
-                  {uploading ? fileName : <TranslatedText>Excel files (.xlsx, .xls, .csv)</TranslatedText>}
+                  {uploading
+                    ? fileName
+                    : "Excel files (.xlsx, .xls, .csv) supported"}
                 </p>
               </div>
             </div>
@@ -167,7 +200,7 @@ const Upload = ({ onUploadComplete = () => {} }) => {
                 ></div>
               </div>
               <p className="text-xs text-gray-500 text-center">
-                <TranslatedText>Processing data... Please don't close this window</TranslatedText>
+                Processing data... Please don't close this window
               </p>
             </div>
           )}

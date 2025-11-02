@@ -83,7 +83,7 @@ const Home = () => {
       {/* Content container sits above the image */}
       <div className="relative z-10 min-h-screen pb-8">
         {/* Main Content */}
-        <div className="pt-12 px-4">
+        <div className="pt-5 px-4">
 
           {/* Combined Features Grid (merged top + bottom) */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8 max-w-3xl mx-auto px-4">
@@ -99,7 +99,7 @@ const Home = () => {
                       <img
                         src={feature.image}
                         alt={feature.title}
-                        className="w-20 h-20 object-contain"
+                        className="w-10 h-10 object-contain"
                         onError={(e) => {
                           e.target.style.display = 'none';
                           // show fallback as flex so it centers its content

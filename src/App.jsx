@@ -14,6 +14,7 @@ import Team from './Components/Team';
 import Contactus from './Components/Contactus';
 import Setting from './Components/Setting';
 import NewSurvey from './Components/NewSurvey';
+import { VoterProvider } from './context/VoterContext';
 
 // Navigation component for better organization
 const Navigation = ({ currentLanguage, languages, changeLanguage, translating, mobileMenuOpen, setMobileMenuOpen }) => {
@@ -261,17 +262,13 @@ const Navigation = ({ currentLanguage, languages, changeLanguage, translating, m
 };
 
 function App() {
-  // Ensure default language is Marathi unless user already chose a language
   try {
     const saved = localStorage.getItem('preferredLanguage');
     if (!saved) {
       localStorage.setItem('preferredLanguage', 'mr');
-      // also set document language attribute for accessibility
       if (typeof document !== 'undefined') document.documentElement.lang = 'mr';
     }
-  } catch (e) {
-    // ignore storage errors (e.g., SSR or privacy settings)
-  }
+  } catch { }
 
   const [currentView, setCurrentView] = useState('upload');
   const [uploadComplete, setUploadComplete] = useState(false);
@@ -285,47 +282,46 @@ function App() {
 
   return (
     <Router>
-      <div className="App min-h-screen">
-        <Navigation
-          currentLanguage={currentLanguage}
-          languages={languages}
-          changeLanguage={changeLanguage}
-          translating={translating}
-          mobileMenuOpen={mobileMenuOpen}
-          setMobileMenuOpen={setMobileMenuOpen}
-        />
+      <VoterProvider>
+        <div className="App min-h-screen">
+          <Navigation
+            currentLanguage={currentLanguage}
+            languages={languages}
+            changeLanguage={changeLanguage}
+            translating={translating}
+            mobileMenuOpen={mobileMenuOpen}
+            setMobileMenuOpen={setMobileMenuOpen}
+          />
 
-        <main className="flex-1">
-          <Routes>
-            <Route
-              path="/upload"
-              element={<Upload onUploadComplete={handleUploadComplete} />}
-            />
-            <Route path="/search" element={<Dashboard />} />
-            <Route path="/home" element={<Home />} />
-            <Route path="/team" element={<Team />} />
-            <Route path="/booths" element={<BoothManagement />} />
-            <Route path="/lists" element={<FilterPage />} />
-            <Route path="/voter/:voterId" element={<FullVoterDetails />} />
-            <Route path="/contact" element={<Contactus />} />
-             <Route path="/survey" element={<NewSurvey />} />
-            <Route path="/settings" element={<Setting />} />
-            <Route path="/new-survey" element={<NewSurvey />} />
-            <Route path="/" element={<Navigate to="/home" replace />} />
-          </Routes>
-        </main>
+          <main className="flex-1">
+            <Routes>
+              <Route path="/upload" element={<Upload onUploadComplete={handleUploadComplete} />} />
+              <Route path="/search" element={<Dashboard />} />
+              <Route path="/home" element={<Home />} />
+              <Route path="/team" element={<Team />} />
+              <Route path="/booths" element={<BoothManagement />} />
+              <Route path="/lists" element={<FilterPage />} />
+              <Route path="/voter/:voterId" element={<FullVoterDetails />} />
+              <Route path="/contact" element={<Contactus />} />
+              <Route path="/survey" element={<NewSurvey />} />
+              <Route path="/settings" element={<Setting />} />
+              <Route path="/new-survey" element={<NewSurvey />} />
+              <Route path="/" element={<Navigate to="/home" replace />} />
+            </Routes>
+          </main>
 
-        <footer className="bg-orange-100 sticky bottom-0 text-black py-2">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-center text-xs text-gray-300">
-              <img src="https://webreich.vercel.app/logo.png" alt="" className='h-5 w-5 mr-2' />
-              <strong className="text-orange-400 font-semibold">WebReich Solutions</strong>
-              <span className="text-gray-900 ">\</span>
-              <span className='text-black'>Partner PR Services & Technology</span>
+          <footer className="bg-orange-100 sticky bottom-0 text-black py-2">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex items-center justify-center text-xs text-gray-300 flex-nowrap">
+                {/* <img src="https://webreich.vercel.app/logo.png" alt="" className='h-5 w-5 mr-2' /> */}
+                <strong className="text-orange-500 font-semibold">WebReich Solutions</strong>
+                <span className="text-gray-900  mr-2 ml-2"> | </span>
+                <span className='text-orange-500 font-semibold'>PR Services & Technology</span>
+              </div>
             </div>
-          </div>
-        </footer>
-      </div>
+          </footer>
+        </div>
+      </VoterProvider>
     </Router>
   );
 }
